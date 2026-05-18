@@ -1,0 +1,608 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue: #2979FF; --blue-l: #E3EEFF; --blue-d: #1A55CC;
+  --black: #111; --gray: #6B7280; --gray-l: #F3F4F6; --gray-b: #E5E7EB;
+  --coin: #F59E0B; --coin-l: #FDE68A; --red: #EF4444;
+}
+body { font-family: 'Inter','Helvetica Neue',Arial,sans-serif; background: transparent; }
+#root { padding: 0.5rem 0 1rem; }
+.screen { display: none; flex-direction: column; align-items: center; gap: 1rem; }
+.screen.active { display: flex; }
+.aura-logo { font-size: 26px; font-weight: 800; letter-spacing: 3px; color: var(--blue); text-transform: uppercase; }
+.aura-sub { font-size: 12px; color: var(--gray); letter-spacing: 1px; text-transform: uppercase; margin-top: -6px; }
+.hero-wrap { width: 100%; max-width: 560px; border-radius: 14px; border: 1.5px solid var(--gray-b); overflow: hidden; cursor: pointer; position: relative; }
+.hero-wrap:hover .hero-cta { opacity: 1; }
+.hero-cta { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(41,121,255,0.08); opacity: 0; transition: opacity 0.2s; border-radius: 14px; pointer-events: none; }
+.hero-cta-btn { background: var(--blue); color: #fff; border-radius: 999px; padding: 10px 28px; font-size: 15px; font-weight: 700; }
+.upload-ring { width: 130px; height: 130px; border-radius: 50%; border: 3px dashed var(--blue); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; background: var(--blue-l); transition: background 0.2s; flex-shrink: 0; }
+.upload-ring:hover { background: #d0e4ff; }
+.upload-ring img { width: 100%; height: 100%; object-fit: cover; }
+input[type=file] { display: none; }
+.upload-label { font-size: 11px; font-weight: 700; color: var(--blue); letter-spacing: 1px; text-transform: uppercase; margin-top: 5px; }
+input[type=text] { font-size: 15px; padding: 10px 16px; border-radius: 8px; border: 2px solid var(--gray-b); background: #fff; color: var(--black); width: 260px; text-align: center; font-family: inherit; outline: none; transition: border-color 0.2s; }
+input[type=text]:focus { border-color: var(--blue); }
+.btn { padding: 11px 28px; border-radius: 8px; border: 2px solid var(--gray-b); background: #fff; color: var(--black); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+.btn:hover { background: var(--gray-l); }
+.btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+.btn-primary:hover { background: var(--blue-d); border-color: var(--blue-d); }
+.btn-ar { background: #111; color: #fff; border-color: #111; display: flex; align-items: center; gap: 8px; justify-content: center; }
+.btn-ar:hover { background: #333; border-color: #333; }
+.btn-ar.locked { background: var(--gray-b); color: var(--gray); border-color: var(--gray-b); cursor: not-allowed; }
+canvas { border-radius: 12px; border: 1.5px solid var(--gray-b); display: block; max-width: 100%; }
+.hud { display: flex; gap: 20px; align-items: center; background: var(--blue-l); border-radius: 999px; padding: 6px 20px; border: 1.5px solid #c7d9ff; }
+.hud-item { font-size: 13px; color: var(--gray); font-weight: 500; }
+.hud-item b { color: var(--blue); font-size: 15px; }
+.progress-wrap { width: 100%; max-width: 560px; }
+.progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--gray); font-weight: 500; margin-bottom: 5px; }
+.progress-track { height: 8px; background: var(--gray-b); border-radius: 999px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue), #60a5fa); border-radius: 999px; transition: width 0.4s; }
+.progress-msg { font-size: 11px; color: var(--blue); font-weight: 700; margin-top: 4px; text-align: right; }
+.steps { display: flex; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-b); }
+.dot.on { background: var(--blue); }
+.score-big { font-size: 52px; font-weight: 800; color: var(--blue); letter-spacing: -2px; line-height: 1; }
+.coins-badge { background: var(--coin-l); color: #92400E; border-radius: 999px; padding: 5px 16px; font-size: 14px; font-weight: 700; border: 1.5px solid #fcd34d; }
+.rank-wrap { width: 100%; max-width: 440px; border-radius: 12px; border: 1.5px solid var(--gray-b); overflow: hidden; }
+.rank-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--gray-b); background: #fff; }
+.rank-row:last-child { border-bottom: none; }
+.rank-row.me { background: var(--blue-l); }
+.rank-num { width: 22px; text-align: center; font-size: 13px; font-weight: 700; color: var(--gray); }
+.rank-av { width: 32px; height: 32px; border-radius: 50%; background: var(--gray-l); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; overflow: hidden; border: 2px solid var(--blue-l); }
+.rank-av img { width: 100%; height: 100%; object-fit: cover; }
+.rank-name { flex: 1; font-size: 14px; font-weight: 600; color: var(--black); }
+.rank-you { font-size: 9px; font-weight: 700; background: var(--blue); color: #fff; border-radius: 999px; padding: 2px 6px; margin-left: 5px; text-transform: uppercase; }
+.rank-score { font-size: 13px; font-weight: 700; color: var(--blue); }
+.rank-coins { font-size: 11px; color: var(--gray); margin-left: 4px; }
+.invite-box { width: 100%; max-width: 440px; border-radius: 10px; border: 1.5px dashed var(--blue); padding: 12px 16px; display: flex; align-items: center; gap: 12px; background: var(--blue-l); }
+.invite-text { flex: 1; font-size: 13px; color: var(--blue); font-weight: 500; }
+.tap-hint { font-size: 12px; color: var(--gray); }
+.npc-chip { display: flex; align-items: center; gap: 6px; background: var(--gray-l); border-radius: 999px; padding: 5px 12px 5px 6px; font-size: 12px; font-weight: 600; color: var(--black); border: 1px solid var(--gray-b); }
+.npc-chip .av { width: 24px; height: 24px; border-radius: 50%; background: var(--blue-l); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+#jump-btn { display: none; width: 72px; height: 72px; border-radius: 50%; background: var(--blue); border: none; color: #fff; font-size: 28px; cursor: pointer; align-items: center; justify-content: center; font-family: inherit; }
+@media (max-width: 600px) { #jump-btn { display: flex; } canvas { width: 100% !important; height: auto !important; } }
+
+/* AR unlock banner */
+.ar-banner { width: 100%; max-width: 560px; background: #111; border-radius: 12px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; border: 1.5px solid #333; }
+.ar-banner-text { flex: 1; }
+.ar-banner-title { font-size: 14px; font-weight: 700; color: #fff; }
+.ar-banner-sub { font-size: 12px; color: #888; margin-top: 2px; }
+.ar-banner.unlocked { border-color: var(--blue); background: #0a1a3a; }
+.ar-banner.unlocked .ar-banner-title { color: #60a5fa; }
+</style>
+
+<div id="root">
+
+  <!-- HERO -->
+  <div class="screen active" id="s-hero" style="padding:1.5rem 1rem">
+    <div style="text-align:center"><div class="aura-logo">AURA</div><div class="aura-sub">Pet Runner</div></div>
+    <div class="hero-wrap" onclick="goUpload()">
+      <canvas id="hero-canvas" width="560" height="160"></canvas>
+      <div class="hero-cta"><div class="hero-cta-btn">▶ Jugar ahora</div></div>
+    </div>
+    <p style="font-size:14px;color:var(--gray);text-align:center;max-width:340px">Subí tu mascota virtual, corré, esquivá y juntá <b style="color:var(--black)">20 monedas</b> para verla en realidad aumentada</p>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center">
+      <span style="font-size:12px;color:var(--gray);font-weight:500">Ya jugando:</span>
+      <div class="npc-chip"><div class="av">🐣</div>Pou_fan</div>
+      <div class="npc-chip"><div class="av">🐧</div>Tama99</div>
+      <div class="npc-chip"><div class="av">🦕</div>DinoLucia</div>
+    </div>
+    <button class="btn btn-primary" onclick="goUpload()">Empezar →</button>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="screen" id="s-upload" style="padding:1.5rem 1rem">
+    <div class="aura-logo">AURA</div>
+    <div class="steps"><div class="dot on"></div><div class="dot"></div><div class="dot"></div></div>
+    <p style="font-size:18px;font-weight:700;color:var(--black)">Subí la foto de tu mascota</p>
+    <p style="font-size:13px;color:var(--gray)">Pou, Tamagotchi, Penguin… ¡cualquiera vale!</p>
+    <div class="upload-ring" id="upload-area" onclick="document.getElementById('file-input').click()">
+      <i class="ti ti-upload" style="font-size:28px;color:var(--blue)" aria-hidden="true"></i>
+      <span class="upload-label">Subir foto</span>
+    </div>
+    <input type="file" id="file-input" accept="image/*">
+    <button class="btn btn-primary" id="btn-to-name" style="display:none">Continuar →</button>
+    <button class="btn" onclick="show('s-hero')">← Volver</button>
+  </div>
+
+  <!-- NAME -->
+  <div class="screen" id="s-name" style="padding:1.5rem 1rem">
+    <div class="aura-logo">AURA</div>
+    <div class="steps"><div class="dot"></div><div class="dot on"></div><div class="dot"></div></div>
+    <p style="font-size:18px;font-weight:700;color:var(--black)">¿Cómo se llama?</p>
+    <div class="upload-ring" style="width:90px;height:90px;border-style:solid;border-width:2.5px;cursor:default">
+      <img id="preview-name" src="" alt="mascota">
+    </div>
+    <input type="text" id="pet-name" placeholder="ej: Pou, Rocky, Luna…" maxlength="20">
+    <div style="display:flex;gap:10px">
+      <button class="btn" onclick="show('s-upload')">← Atrás</button>
+      <button class="btn btn-primary" id="btn-start">¡Jugar! ▶</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div class="screen" id="s-game" style="gap:0.6rem;padding:0.5rem 1rem">
+    <div class="hud">
+      <div class="hud-item">Puntaje <b id="hud-score">0</b></div>
+      <div class="hud-item">🪙 <b id="hud-coins">0</b></div>
+    </div>
+    <canvas id="game-canvas" width="580" height="190"></canvas>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Monedas para RA</span><span id="prog-count">0 / 20</span></div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="progress-msg" id="prog-msg">Juntá 20 monedas → ver tu mascota en RA 📷</div>
+    </div>
+    <p class="tap-hint">Espacio / ↑ para saltar</p>
+    <button id="jump-btn" onclick="jump()" aria-label="Saltar">↑</button>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="screen" id="s-over" style="padding:1.5rem 1rem;gap:0.9rem">
+    <div class="aura-logo">AURA</div>
+    <canvas id="over-canvas" width="120" height="120" style="border:none;border-radius:50%"></canvas>
+    <div class="score-big" id="final-score">0</div>
+    <div class="coins-badge" id="final-coins">0 monedas</div>
+
+    <div class="progress-wrap" style="max-width:440px">
+      <div class="progress-label"><span>Progreso RA</span><span id="over-prog-count">0 / 20</span></div>
+      <div class="progress-track"><div class="progress-fill" id="over-prog-fill" style="width:0%"></div></div>
+      <div class="progress-msg" id="over-prog-msg"></div>
+    </div>
+
+    <!-- AR BUTTON -->
+    <div class="ar-banner" id="ar-banner">
+      <span style="font-size:28px">📷</span>
+      <div class="ar-banner-text">
+        <div class="ar-banner-title" id="ar-banner-title">Bloqueado — juntá 20 monedas</div>
+        <div class="ar-banner-sub" id="ar-banner-sub">Ver tu mascota en realidad aumentada</div>
+      </div>
+      <button class="btn btn-ar locked" id="btn-ar" onclick="openAR()">RA</button>
+    </div>
+
+    <p style="font-size:12px;font-weight:700;letter-spacing:2px;color:var(--gray);text-transform:uppercase">Ranking</p>
+    <div class="rank-wrap" id="rank-table"></div>
+    <div class="invite-box">
+      <span style="font-size:20px">👥</span>
+      <div class="invite-text">Compartí el juego y que tus amigos suban su mascota</div>
+      <button class="btn btn-primary" style="padding:8px 16px;font-size:12px;white-space:nowrap" onclick="copyLink()">Copiar link</button>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn btn-primary" id="btn-retry">Jugar de nuevo</button>
+      <button class="btn" id="btn-new-pet">Cambiar mascota</button>
+    </div>
+  </div>
+
+  <!-- AR SCREEN (simulado — en producción es ar.html separado) -->
+  <div class="screen" id="s-ar" style="padding:1.5rem 1rem;background:#000;min-height:400px">
+    <div class="aura-logo" style="color:#60a5fa">AURA</div>
+    <div style="width:260px;height:260px;border-radius:20px;border:2px solid #2979FF;background:#0a1a3a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem;text-align:center">
+      <canvas id="ar-preview" width="120" height="120" style="border-radius:50%;border:3px solid #2979FF;border-style:solid"></canvas>
+      <p style="color:#60a5fa;font-size:13px;font-weight:600">Tu mascota en RA</p>
+      <p style="color:#888;font-size:12px;line-height:1.5">En producción acá se abre la cámara con MindAR.js y tu mascota flota en el mundo real</p>
+    </div>
+    <div style="background:#111;border-radius:12px;padding:16px 20px;max-width:380px;border:1px solid #333">
+      <p style="color:#fff;font-size:14px;font-weight:700;margin-bottom:8px">📦 Para activar la cámara real:</p>
+      <p style="color:#888;font-size:12px;line-height:1.7">1. Subí <code style="color:#60a5fa">game.html</code> + <code style="color:#60a5fa">ar.html</code> al mismo dominio HTTPS<br>2. GitHub Pages lo da gratis en 5 min<br>3. El botón RA abre <code style="color:#60a5fa">ar.html</code> con la foto ya guardada</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn btn-primary" onclick="show('s-over')" style="background:#2979FF;border-color:#2979FF">← Volver al juego</button>
+      <button class="btn" onclick="downloadAR()" style="background:transparent;color:#fff;border-color:#444">Descargar ar.html</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const GOAL = 20;
+const SK='aura_rk_v4', CK='aura_coins_v4', PK='aura_pet_img_v4';
+const NPCS=[
+  {name:'Pou_fan',score:420,coins:38,emoji:'🐣'},
+  {name:'Tama99',score:310,coins:25,emoji:'🐧'},
+  {name:'DinoLucia',score:580,coins:61,emoji:'🦕'},
+  {name:'VirtualBo',score:195,coins:14,emoji:'🐸'},
+];
+
+let petImg=null,petName='',score=0,coins=0,gameRunning=false,raf=null;
+let pet,obstacles,coinItems,particles,floats,speed,frame;
+
+function getRanking(){try{const d=JSON.parse(localStorage.getItem(SK));return d&&d.length?d:NPCS.map(n=>({...n}));}catch{return NPCS.map(n=>({...n}));}}
+function saveRanking(a){try{localStorage.setItem(SK,JSON.stringify(a));}catch{}}
+function getTotal(){try{return parseInt(localStorage.getItem(CK))||0;}catch{return 0;}}
+function addTotal(n){try{localStorage.setItem(CK,(getTotal()+n).toString());}catch{}}
+function savePetImg(src){try{localStorage.setItem(PK,src);}catch{}}
+function getPetImg(){try{return localStorage.getItem(PK)||null;}catch{return null;}}
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function goUpload(){show('s-upload');}
+
+// upload
+document.getElementById('file-input').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      petImg=img;
+      savePetImg(ev.target.result);
+      document.getElementById('upload-area').innerHTML=`<img src="${ev.target.result}" alt="mascota" style="width:100%;height:100%;object-fit:cover">`;
+      document.getElementById('preview-name').src=ev.target.result;
+      document.getElementById('btn-to-name').style.display='';
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(f);
+});
+document.getElementById('btn-to-name').onclick=()=>show('s-name');
+document.getElementById('btn-start').onclick=()=>{
+  petName=document.getElementById('pet-name').value.trim()||'Mi mascota';
+  show('s-game');startGame();
+};
+document.getElementById('btn-retry').onclick=()=>{show('s-game');startGame();};
+document.getElementById('btn-new-pet').onclick=()=>{
+  document.getElementById('btn-to-name').style.display='none';
+  document.getElementById('upload-area').innerHTML=`<i class="ti ti-upload" style="font-size:28px;color:var(--blue)" aria-hidden="true"></i><span class="upload-label">Subir foto</span>`;
+  petImg=null;show('s-upload');
+};
+function copyLink(){
+  navigator.clipboard&&navigator.clipboard.writeText(location.href);
+  const b=document.querySelector('.invite-box button');
+  b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar link',2000);
+}
+
+// AR
+function openAR(){
+  const total=getTotal();
+  if(total<GOAL)return;
+  // draw pet into ar-preview
+  const ac=document.getElementById('ar-preview'),ax=ac.getContext('2d');
+  ax.clearRect(0,0,120,120);
+  const saved=getPetImg();
+  if(saved){
+    const img=new Image();img.onload=()=>{
+      ax.save();ax.beginPath();ax.arc(60,60,54,0,Math.PI*2);ax.clip();
+      ax.drawImage(img,6,6,108,108);ax.restore();
+      ax.beginPath();ax.arc(60,60,54,0,Math.PI*2);
+      ax.strokeStyle='#2979FF';ax.lineWidth=3;ax.stroke();
+    };img.src=saved;
+  } else {
+    ax.fillStyle='#E3EEFF';ax.beginPath();ax.arc(60,60,54,0,Math.PI*2);ax.fill();
+    ax.font='48px sans-serif';ax.textAlign='center';ax.textBaseline='middle';ax.fillText('🐾',60,62);
+  }
+  show('s-ar');
+}
+
+function downloadAR(){
+  const petSrc = getPetImg()||'';
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AURA — RA</title>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-three.prod.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"><\/script>
+<style>
+  body{margin:0;overflow:hidden;font-family:sans-serif;}
+  #overlay{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;}
+  .logo{font-size:20px;font-weight:800;letter-spacing:3px;color:#2979FF;text-shadow:0 0 10px rgba(41,121,255,0.5);}
+  .back-btn{background:rgba(0,0,0,0.6);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:8px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;}
+  #hint{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);color:#fff;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:500;z-index:10;text-align:center;}
+</style>
+</head>
+<body>
+<div id="overlay">
+  <div class="logo">AURA</div>
+  <button class="back-btn" onclick="history.back()">← Volver</button>
+</div>
+<div id="hint">Apuntá la cámara a cualquier superficie plana</div>
+<script>
+const PET_SRC = '${petSrc}';
+document.addEventListener('DOMContentLoaded', async () => {
+  const mindarThree = new window.MINDAR.IMAGE.MindARThree({
+    container: document.body,
+    imageTargetSrc: 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/examples/image-tracking/assets/band.mind',
+    uiLoading: 'yes', uiScanning: 'yes', uiError: 'yes',
+  });
+  const {renderer, scene, camera} = mindarThree;
+  const anchor = mindarThree.addAnchor(0);
+
+  // pet texture
+  const loader = new THREE.TextureLoader();
+  const tex = await new Promise(res => loader.load(PET_SRC, res));
+
+  // floating pet plane
+  const geo = new THREE.CircleGeometry(0.5, 64);
+  const mat = new THREE.MeshBasicMaterial({map: tex, transparent: true, side: THREE.DoubleSide});
+  const mesh = new THREE.Mesh(geo, mat);
+  anchor.group.add(mesh);
+
+  // glow ring
+  const ringGeo = new THREE.RingGeometry(0.52, 0.58, 64);
+  const ringMat = new THREE.MeshBasicMaterial({color: 0x2979FF, side: THREE.DoubleSide, transparent: true, opacity: 0.8});
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  anchor.group.add(ring);
+
+  // shadow
+  const shadowGeo = new THREE.CircleGeometry(0.45, 32);
+  const shadowMat = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.15, side: THREE.DoubleSide});
+  const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+  shadow.position.set(0.05, -0.55, -0.01);
+  shadow.rotation.x = -0.3;
+  anchor.group.add(shadow);
+
+  await mindarThree.start();
+  document.getElementById('hint').textContent = '¡Tu mascota está en el mundo real! 🎉';
+  setTimeout(()=>document.getElementById('hint').style.display='none', 3000);
+
+  let t = 0;
+  renderer.setAnimationLoop(() => {
+    t += 0.03;
+    mesh.position.y = Math.sin(t) * 0.06;
+    ring.rotation.z += 0.01;
+    renderer.render(scene, camera);
+  });
+});
+<\/script>
+</body>
+</html>`;
+  const blob = new Blob([html], {type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'aura-ar.html';
+  a.click();
+}
+
+// --- HERO PREVIEW ---
+const hc=document.getElementById('hero-canvas'),hx=hc.getContext('2d');
+const HW=hc.width,HH=hc.height,HGY=HH-32;
+let hF=0,hPY=HGY-44,hPVy=0,hGround=true;
+let hObs=[{x:HW+40,y:HGY-36,w:18,h:36},{x:HW+200,y:HGY-28,w:18,h:28}];
+let hCoins=[{x:HW+80,y:HGY-70},{x:HW+210,y:HGY-60}];
+function heroLoop(){
+  hF++;
+  if(hF%155===0)hObs.push({x:HW+20,y:HGY-28-Math.random()*22,w:18,h:28+Math.random()*22});
+  if(hF%85===42)hCoins.push({x:HW+20,y:HGY-62-Math.random()*28});
+  hObs=hObs.filter(o=>o.x>-30);hObs.forEach(o=>o.x-=3.5);
+  hCoins=hCoins.filter(c=>c.x>-20);hCoins.forEach(c=>c.x-=3.5);
+  const lead=hObs[0];if(lead&&lead.x<HW-40&&lead.x>HW-80&&hGround){hPVy=-12;hGround=false;}
+  if(!hGround){hPVy+=0.6;hPY+=hPVy;if(hPY>=HGY-44){hPY=HGY-44;hPVy=0;hGround=true;}}
+  hx.clearRect(0,0,HW,HH);
+  hx.fillStyle='#F8F9FF';hx.fillRect(0,0,HW,HGY);
+  hx.fillStyle='#EEF4FF';
+  [[60,22,50,14],[220,38,36,10],[420,18,60,16]].forEach(([x,y,rw,rh])=>{hx.beginPath();hx.ellipse(x,y,rw,rh,0,0,Math.PI*2);hx.fill();});
+  hx.fillStyle='#E5E7EB';hx.fillRect(0,HGY,HW,HH-HGY);
+  hx.fillStyle='#D1D5DB';hx.fillRect(0,HGY,HW,2);
+  hx.fillStyle='#E3EEFF';hx.beginPath();hx.arc(54,hPY+22,22,0,Math.PI*2);hx.fill();
+  hx.strokeStyle='#2979FF';hx.lineWidth=2;hx.stroke();
+  hx.font='20px sans-serif';hx.textAlign='center';hx.textBaseline='middle';hx.fillText('🐣',54,hPY+23);
+  hCoins.forEach(c=>{hx.fillStyle='#F59E0B';hx.beginPath();hx.arc(c.x,c.y,8,0,Math.PI*2);hx.fill();});
+  hObs.forEach(o=>{hx.fillStyle='#EF4444';hx.beginPath();hx.roundRect(o.x,o.y,o.w,o.h,[3,3,0,0]);hx.fill();});
+  hx.fillStyle='#2979FF';hx.font='bold 13px Inter,sans-serif';hx.textAlign='left';hx.textBaseline='top';
+  hx.fillText('▶ Hacé clic para jugar',14,10);
+  requestAnimationFrame(heroLoop);
+}
+heroLoop();
+
+// --- MAIN GAME ---
+const gc=document.getElementById('game-canvas'),gx=gc.getContext('2d');
+const W=gc.width,H=gc.height,GY=H-34;
+
+function initGame(){
+  speed=4;frame=0;score=0;coins=0;
+  pet={x:68,y:GY-46,w:46,h:46,vy:0,onGround:true};
+  obstacles=[];coinItems=[];particles=[];floats=[];
+}
+function spawnObs(){const h=28+Math.random()*34;obstacles.push({x:W+20,y:GY-h,w:20,h});}
+function spawnCoin(){coinItems.push({x:W+20,y:GY-62-Math.random()*40,r:9,collected:false,fl:Math.random()*Math.PI*2});}
+function emit(x,y,color,n){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-0.5)*5,vy:-2-Math.random()*4,alpha:1,color,r:3+Math.random()*3});}
+function addFloat(x,y,t,c){floats.push({x,y,text:t,color:c,alpha:1,dy:0});}
+
+function updateProgress(total){
+  const pct=Math.min(100,Math.round(total/GOAL*100));
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-count').textContent=`${total} / ${GOAL}`;
+  document.getElementById('prog-msg').textContent=pct>=100?'🎉 ¡Desbloqueaste la RA! Tocá "Ver en RA"':total>=10?`¡Casi! Faltan ${GOAL-total} monedas`:`Juntá ${GOAL} monedas → ver tu mascota en RA 📷`;
+}
+
+function drawBg(){
+  gx.fillStyle='#F8F9FF';gx.fillRect(0,0,W,GY);
+  gx.fillStyle='#EEF4FF';
+  [[70,25,55,15],[230,42,42,12],[430,20,65,18],[530,38,38,11]].forEach(([x,y,rw,rh])=>{gx.beginPath();gx.ellipse(x+(frame*0.08)%W,y,rw,rh,0,0,Math.PI*2);gx.fill();});
+  gx.fillStyle='#E5E7EB';gx.fillRect(0,GY,W,H-GY);
+  gx.fillStyle='#D1D5DB';gx.fillRect(0,GY,W,2);
+  gx.fillStyle='rgba(209,250,229,0.7)';
+  const d=(frame*speed*0.5)%72;
+  for(let i=-d;i<W;i+=72)gx.fillRect(i,GY+10,36,3);
+}
+
+function drawPet(){
+  const cx=pet.x+pet.w/2,cy=pet.y+pet.h/2;
+  const sy=pet.onGround?1:0.88,sx=pet.onGround?1:1.12;
+  gx.save();gx.translate(cx,cy);gx.scale(sx,sy);
+  gx.fillStyle='rgba(41,121,255,0.1)';gx.beginPath();gx.ellipse(0,pet.h/2+4,pet.w/2*0.7,5,0,0,Math.PI*2);gx.fill();
+  if(petImg){
+    gx.beginPath();gx.arc(0,0,pet.w/2,0,Math.PI*2);gx.clip();
+    gx.drawImage(petImg,-pet.w/2,-pet.h/2,pet.w,pet.h);
+    gx.restore();gx.save();gx.translate(cx,cy);
+    gx.beginPath();gx.arc(0,0,pet.w/2,0,Math.PI*2);
+    gx.strokeStyle='#2979FF';gx.lineWidth=2.5;gx.stroke();
+  } else {
+    gx.fillStyle='#E3EEFF';gx.beginPath();gx.arc(0,0,pet.w/2,0,Math.PI*2);gx.fill();
+    gx.strokeStyle='#2979FF';gx.lineWidth=2.5;gx.stroke();
+    gx.font='22px sans-serif';gx.textAlign='center';gx.textBaseline='middle';gx.fillText('🐾',0,1);
+  }
+  gx.restore();
+}
+
+function drawObs(){
+  obstacles.forEach(o=>{
+    gx.fillStyle='#EF4444';gx.beginPath();gx.roundRect(o.x,o.y,o.w,o.h,[3,3,0,0]);gx.fill();
+    gx.fillStyle='#B91C1C';gx.beginPath();gx.roundRect(o.x+3,o.y-7,o.w-6,12,3);gx.fill();
+    gx.fillStyle='#EF4444';
+    gx.beginPath();gx.roundRect(o.x-7,o.y+o.h*0.28,8,o.h*0.3,[3,0,0,3]);gx.fill();
+    gx.beginPath();gx.roundRect(o.x+o.w-1,o.y+o.h*0.48,8,o.h*0.28,[0,3,3,0]);gx.fill();
+  });
+}
+
+function drawCoins(){
+  const t=Date.now()/400;
+  coinItems.forEach(c=>{
+    if(c.collected)return;
+    const fy=c.y+Math.sin(t+c.fl)*3;
+    gx.fillStyle='#F59E0B';gx.beginPath();gx.arc(c.x,fy,c.r,0,Math.PI*2);gx.fill();
+    gx.fillStyle='#FDE68A';gx.beginPath();gx.arc(c.x-2,fy-2,c.r*0.38,0,Math.PI*2);gx.fill();
+    gx.fillStyle='#92400E';gx.font=`bold ${c.r}px sans-serif`;gx.textAlign='center';gx.textBaseline='middle';gx.fillText('$',c.x,fy+1);
+  });
+}
+
+function drawParticles(){
+  particles.forEach(p=>{
+    gx.save();gx.globalAlpha=p.alpha;gx.fillStyle=p.color;
+    gx.beginPath();gx.arc(p.x,p.y,p.r,0,Math.PI*2);gx.fill();gx.restore();
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.18;p.alpha-=0.04;
+  });
+  particles=particles.filter(p=>p.alpha>0);
+}
+
+function drawFloats(){
+  floats.forEach(f=>{
+    gx.save();gx.globalAlpha=f.alpha;gx.fillStyle=f.color;
+    gx.font='bold 14px Inter,sans-serif';gx.textAlign='center';gx.textBaseline='middle';
+    gx.fillText(f.text,f.x,f.y+f.dy);gx.restore();
+    f.dy-=1.2;f.alpha-=0.035;
+  });
+  floats=floats.filter(f=>f.alpha>0);
+}
+
+function collides(a,b){const m=8;return a.x+m<b.x+b.w&&a.x+a.w-m>b.x&&a.y+m<b.y+b.h&&a.y+a.h-m>b.y;}
+
+function gameLoop(){
+  if(!gameRunning)return;
+  frame++;
+  speed=4+Math.floor(frame/180)*0.5;
+  score=Math.floor(frame*speed/10);
+  document.getElementById('hud-score').textContent=score;
+  document.getElementById('hud-coins').textContent=coins;
+  updateProgress(getTotal()+coins);
+
+  if(!pet.onGround){pet.vy+=0.65;pet.y+=pet.vy;if(pet.y>=GY-pet.h){pet.y=GY-pet.h;pet.vy=0;pet.onGround=true;}}
+
+  const interval=Math.max(52,108-Math.floor(frame/160)*5);
+  if(frame%interval===0)spawnObs();
+  if(frame%72===36)spawnCoin();
+
+  obstacles=obstacles.filter(o=>o.x>-40);obstacles.forEach(o=>o.x-=speed);
+  coinItems=coinItems.filter(c=>c.x>-20);coinItems.forEach(c=>c.x-=speed);
+
+  coinItems.forEach(c=>{
+    if(c.collected)return;
+    const dx=c.x-(pet.x+pet.w/2),dy=c.y-(pet.y+pet.h/2);
+    if(Math.sqrt(dx*dx+dy*dy)<c.r+pet.w/2-6){
+      c.collected=true;coins++;
+      emit(c.x,c.y,'#F59E0B',8);
+      addFloat(c.x,c.y,'+1','#F59E0B');
+    }
+  });
+
+  for(const o of obstacles){if(collides(pet,o)){endGame();return;}}
+
+  gx.clearRect(0,0,W,H);
+  drawBg();drawCoins();drawObs();drawPet();drawParticles();drawFloats();
+  raf=requestAnimationFrame(gameLoop);
+}
+
+function jump(){if(gameRunning&&pet.onGround){pet.vy=-13.5;pet.onGround=false;}}
+
+function startGame(){initGame();gameRunning=true;if(raf)cancelAnimationFrame(raf);gameLoop();}
+
+function deathAnim(onDone){
+  let dy=0,dvy=-8,alpha=1,t=0;
+  function step(){
+    t++;dvy+=0.5;dy+=dvy;alpha=Math.max(0,1-t/40);
+    gx.clearRect(0,0,W,H);drawBg();drawCoins();drawObs();
+    gx.save();gx.globalAlpha=alpha;
+    const cx=pet.x+pet.w/2,cy=pet.y+pet.h/2+dy;
+    if(petImg){
+      gx.beginPath();gx.arc(cx,cy,pet.w/2,0,Math.PI*2);gx.clip();
+      gx.drawImage(petImg,cx-pet.w/2,cy-pet.h/2,pet.w,pet.h);
+    } else {
+      gx.fillStyle='#E3EEFF';gx.beginPath();gx.arc(cx,cy,pet.w/2,0,Math.PI*2);gx.fill();
+      gx.font='22px sans-serif';gx.textAlign='center';gx.textBaseline='middle';gx.fillText('😵',cx,cy+1);
+    }
+    gx.restore();
+    emit(pet.x+pet.w/2,pet.y+pet.h/2,'#2979FF',2);drawParticles();
+    if(t<50)requestAnimationFrame(step);else onDone();
+  }
+  step();
+}
+
+function endGame(){
+  gameRunning=false;cancelAnimationFrame(raf);
+  addTotal(coins);
+  let ranking=getRanking();
+  const ex=ranking.find(r=>r.name===petName);
+  if(ex){if(score>ex.score)ex.score=score;ex.coins=(ex.coins||0)+coins;if(petImg)ex.avatar=petImg.src;}
+  else ranking.push({name:petName,score,coins,avatar:petImg?petImg.src:null});
+  ranking.sort((a,b)=>b.score-a.score);
+  ranking=ranking.slice(0,10);
+  saveRanking(ranking);
+
+  deathAnim(()=>{
+    show('s-over');
+    const oc=document.getElementById('over-canvas'),ox=oc.getContext('2d');
+    ox.clearRect(0,0,120,120);
+    if(petImg){
+      ox.save();ox.beginPath();ox.arc(60,60,54,0,Math.PI*2);ox.clip();
+      ox.drawImage(petImg,6,6,108,108);ox.restore();
+      ox.beginPath();ox.arc(60,60,54,0,Math.PI*2);
+      ox.strokeStyle='#2979FF';ox.lineWidth=3;ox.stroke();
+    } else {
+      ox.fillStyle='#E3EEFF';ox.beginPath();ox.arc(60,60,54,0,Math.PI*2);ox.fill();
+      ox.font='48px sans-serif';ox.textAlign='center';ox.textBaseline='middle';ox.fillText('🐾',60,62);
+    }
+
+    document.getElementById('final-score').textContent=score;
+    document.getElementById('final-coins').textContent=`🪙 ${coins} monedas esta partida`;
+
+    const total=getTotal();
+    const pct=Math.min(100,Math.round(total/GOAL*100));
+    document.getElementById('over-prog-fill').style.width=pct+'%';
+    document.getElementById('over-prog-count').textContent=`${total} / ${GOAL}`;
+    document.getElementById('over-prog-msg').textContent=
+      pct>=100?'🎉 ¡Desbloqueaste la RA!':`Faltan ${Math.max(0,GOAL-total)} monedas para ver tu mascota en RA`;
+
+    // AR button state
+    const arBtn=document.getElementById('btn-ar');
+    const arBanner=document.getElementById('ar-banner');
+    const arTitle=document.getElementById('ar-banner-title');
+    const arSub=document.getElementById('ar-banner-sub');
+    if(total>=GOAL){
+      arBtn.classList.remove('locked');arBtn.textContent='Ver en RA 📷';
+      arBanner.classList.add('unlocked');
+      arTitle.textContent='¡Desbloqueado! Ver tu mascota en RA';
+      arSub.textContent='Tu mascota flota en el mundo real con la cámara';
+    } else {
+      arBtn.classList.add('locked');arBtn.textContent='RA 🔒';
+      arBanner.classList.remove('unlocked');
+      arTitle.textContent=`Bloqueado — juntá ${GOAL-total} monedas más`;
+      arSub.textContent='Ver tu mascota en realidad aumentada';
+    }
+
+    const medals=['🥇','🥈','🥉'];
+    document.getElementById('rank-table').innerHTML=ranking.map((r,i)=>`
+      <div class="rank-row ${r.name===petName?'me':''}">
+        <span class="rank-num">${medals[i]||(i+1)}</span>
+        <div class="rank-av">${r.avatar?`<img src="${r.avatar}" alt="">`:r.emoji||'🐾'}</div>
+        <span class="rank-name">${r.name}${r.name===petName?'<span class="rank-you">vos</span>':''}</span>
+        <span class="rank-score">${r.score}pts</span>
+        <span class="rank-coins">🪙${r.coins||0}</span>
+      </div>
+    `).join('');
+  });
+}
+
+document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump();}});
+document.getElementById('game-canvas').addEventListener('click',jump);
+document.getElementById('game-canvas').addEventListener('touchstart',e=>{e.preventDefault();jump();},{passive:false});
+</script>
